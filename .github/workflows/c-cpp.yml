@@ -1,4 +1,4 @@
-name: Compilar DKR64 DSi
+name: Compilar DKR64 DSi intento 1
 
 on:
   workflow_dispatch:
@@ -13,14 +13,19 @@ jobs:
 
       - name: Instalar BlocksDS y herramientas
         run: |
-          sudo apt-get update && sudo apt-get install -y curl unzip python3-pip
-          curl -L https://asie.pl | sudo tar -xz -C /opt
+          sudo apt-get update && sudo apt-get install -y curl unzip python3-pip build-essential
+          curl -fsSLO https://asie.pl
+          sudo mkdir -p /opt/wonderful && sudo chown -R "$USER" /opt/wonderful
+          tar -xzf wf-bootstrap-x86_64.tar.gz -C /opt/wonderful/
           echo "/opt/wonderful/bin" >> $GITHUB_PATH
           export PATH="/opt/wonderful/bin:$PATH"
-          wf-pacman -Syu --noconfirm blocksds-toolchain blocksds-docs
+          wf-pacman -Syu --noconfirm wf-tools
+          wf-config repo enable blocksds
+          wf-pacman -Syu --noconfirm
+          wf-pacman -S --noconfirm blocksds-toolchain
 
       - name: Instalar dependencias Python
-        run: pip install -r requirements.txt
+        run: pip install --break-system-packages -r requirements.txt
 
       - name: Descargar y descomprimir ROM base
         run: |
