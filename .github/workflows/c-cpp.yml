@@ -6,12 +6,18 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: skylyrac/blocksds:dev-latest
 
     steps:
       - name: Clonar codigo
         uses: actions/checkout@v4
+
+      - name: Instalar BlocksDS y herramientas
+        run: |
+          sudo apt-get update && sudo apt-get install -y curl unzip python3-pip
+          curl -L https://asie.pl | sudo tar -xz -C /opt
+          echo "/opt/wonderful/bin" >> $GITHUB_PATH
+          export PATH="/opt/wonderful/bin:$PATH"
+          wf-pacman -Syu --noconfirm blocksds-toolchain blocksds-docs
 
       - name: Instalar dependencias Python
         run: pip install -r requirements.txt
@@ -24,6 +30,10 @@ jobs:
           rm baseroms/rom.zip
 
       - name: Compilar juego para DSi
+        env:
+          BLOCKSDS: /opt/wonderful/thirdparty/blocksds/core
+          BLOCKSDSEXT: /opt/wonderful/thirdparty/blocksds/external
+          WONDERFUL_TOOLCHAIN: /opt/wonderful
         run: |
           make roms
           python3 tools/port/convert_assets.py
