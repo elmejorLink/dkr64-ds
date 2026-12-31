@@ -1,0 +1,36 @@
+name: Compilar DKR64 DSi
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: blocksds/sdk:latest
+
+    steps:
+      - name: Clonar codigo
+        uses: actions/checkout@v4
+
+      - name: Instalar dependencias Python
+        run: pip install -r requirements.txt
+
+      - name: Descargar y descomprimir ROM base
+        run: |
+          mkdir -p baseroms
+          curl -L "${{ secrets.DKR_ROM_URL }}" -o baseroms/rom.zip
+          unzip -o baseroms/rom.zip -d baseroms/
+          rm baseroms/rom.zip
+
+      - name: Compilar juego para DSi
+        run: |
+          make roms
+          python3 tools/port/convert_assets.py
+          make -f port/nds/Makefile -j$(nproc)
+
+      - name: Guardar archivo NDS
+        uses: actions/upload-artifact@v4
+        with:
+          name: dkr64-dsi
+          path: build/port/nds/dkr64ds.nds
